@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Private Share</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box}
+
+body{
+  background:radial-gradient(circle at top,#0b0f1a,#000);
+  font-family:'Poppins',sans-serif;
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  color:#fff;
+}
+
+.app{
+  width:100%;
+  max-width:420px;
+  height:94vh;
+  background:rgba(255,255,255,0.04);
+  backdrop-filter:blur(18px);
+  border-radius:24px;
+  box-shadow:0 0 70px rgba(0,150,255,0.25);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+
+.header{
+  padding:14px;
+  text-align:center;
+  font-weight:600;
+  letter-spacing:1px;
+  background:rgba(0,0,0,0.65);
+  border-bottom:1px solid rgba(255,255,255,0.08);
+}
+
+.room{
+  font-size:12px;
+  opacity:0.7;
+}
+
+.messages{
+  flex:1;
+  padding:16px;
+  overflow-y:auto;
+}
+
+.msg{
+  max-width:80%;
+  padding:12px 16px;
+  border-radius:18px;
+  margin-bottom:12px;
+  font-size:14px;
+  line-height:1.5;
+  animation:fade 0.2s ease;
+}
+
+.me{
+  background:linear-gradient(135deg,#00b3ff,#005eff);
+  margin-left:auto;
+  border-bottom-right-radius:4px;
+}
+
+.other{
+  background:rgba(255,255,255,0.16);
+  border-bottom-left-radius:4px;
+}
+
+.input-box{
+  display:flex;
+  gap:10px;
+  padding:14px;
+  background:rgba(0,0,0,0.75);
+  border-top:1px solid rgba(255,255,255,0.08);
+}
+
+input{
+  flex:1;
+  padding:11px 15px;
+  background:transparent;
+  border:1px solid rgba(255,255,255,0.25);
+  border-radius:14px;
+  color:#fff;
+  outline:none;
+}
+
+button{
+  padding:0 18px;
+  border:none;
+  border-radius:14px;
+  background:linear-gradient(135deg,#00b3ff,#005eff);
+  color:#fff;
+  font-weight:500;
+  cursor:pointer;
+}
+
+@keyframes fade{
+  from{opacity:0;transform:translateY(6px)}
+  to{opacity:1;transform:translateY(0)}
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+  <div class="header">
+    Private Share
+    <div class="room" id="room"></div>
+  </div>
+
+  <div class="messages" id="messages"></div>
+
+  <div class="input-box">
+    <input id="text" placeholder="Type message…">
+    <button onclick="send()">Send</button>
+  </div>
+</div>
+
+<script>
+/* ===== SIMPLE ROOM SYSTEM ===== */
+const roomCode =
+  location.hash.replace("#","") ||
+  Math.random().toString(36).substring(2,8);
+
+location.hash = roomCode;
+document.getElementById("room").innerText = "Room: " + roomCode;
+
+/* ===== USER ID ===== */
+const uid = Math.random().toString(36).slice(2);
+
+/* ===== PUBLIC REALTIME RELAY ===== */
+const socket = new WebSocket("wss://relay.websocket.events");
+
+/* ===== RECEIVE ===== */
+socket.onmessage = e => {
+  try{
+    const d = JSON.parse(e.data);
+    if(d.room !== roomCode || d.uid === uid) return;
+
+    addMsg(d.text,"other");
+  }catch{}
+};
+
+/* ===== SEND ===== */
+function send(){
+  const input = text;
+  const msg = input.value.trim();
+  if(!msg) return;
+
+  addMsg(msg,"me");
+
+  socket.send(JSON.stringify({
+    room: roomCode,
+    uid: uid,
+    text: msg
+  }));
+
+  input.value="";
+}
+
+/* ===== ENTER KEY ===== */
+text.addEventListener("keydown",e=>{
+  if(e.key==="Enter") send();
+});
+
+/* ===== UI ADD ===== */
+function addMsg(t,type){
+  const div = document.createElement("div");
+  div.className = "msg " + type;
+  div.textContent = t;
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+}
+</script>
+
+</body>
+</html>
